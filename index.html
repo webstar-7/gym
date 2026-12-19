@@ -286,6 +286,9 @@ img,svg,canvas,video{max-width:100%}
 </div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>window.NT_CLOUD={"app": "gym", "product": "Gym Manager", "buyUrl": "https://nyansatek.systems/product-gym.html", "price": {"standard": 200, "yearly": 2000}};</script>
+<script src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -341,7 +344,7 @@ K.icon=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(I
 
 /* ================= storage ================= */
 const KEY=()=>'nyansatek_sample_'+C.id;
-function save(){try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
+function save(){if(window.NTC&&NTC.on()){NTC.changed();return;}try{localStorage.setItem(KEY(),JSON.stringify(S));}catch(e){}}
 function load(){
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY()));}catch(e){}
   if(d&&d.v===C.version){S=d;}else{reseed();}
@@ -356,7 +359,7 @@ function reseed(){
 Object.defineProperty(K,'S',{get:()=>S});
 K.save=save;
 K.T=n=>{if(!S.t[n])S.t[n]=[];return S.t[n];};
-K.uid=p=>(p||'x')+(++S.seq);
+K.uid=p=>(p||'x')+(window.NTC&&NTC.on()?NTC.rid():(++S.seq));
 K.get=(n,id)=>K.T(n).find(r=>r.id===id);
 K.add=(n,row)=>{row.id=row.id||K.uid(n[0]);K.T(n).push(row);save();return row;};
 K.upd=(n,id,patch)=>{const r=K.get(n,id);if(r)Object.assign(r,patch);save();return r;};
@@ -372,7 +375,7 @@ K.log=text=>{const a=K.T('activity');a.unshift({id:K.uid('a'),at:new Date().toIS
 
 /* ================= SMS queue ================= */
 const segs=m=>Math.max(1,Math.ceil(String(m).length/160));
-K.sms=(to,msg,kind,name)=>{
+K.sms=(to,msg,kind,name)=>{if(window.NTC&&NTC.on())return NTC.sms(to,msg,kind,name);
   if(!to)return false;
   K.T('sms').unshift({id:K.uid('m'),to:String(to),name:name||'',msg,kind:kind||'General',status:'queued',at:new Date().toISOString(),credits:segs(msg)});
   save();chromeTop();
@@ -693,7 +696,7 @@ function renderSms(el){
 }
 
 /* ================= settings ================= */
-function renderSettings(el){
+function renderSettings(el){if(window.NTC&&NTC.on()){NTC.settings(el);return;}
   const st=S.settings;
   el.innerHTML='<div class="grid2"><div class="stack"><div class="card"><h3>Organisation</h3><div class="fgrid">'+
    '<label class="fld full"><span>Name shown on receipts and screens</span><input id="s_org" value="'+esc(st.org)+'"></label>'+
@@ -718,8 +721,10 @@ function renderSettings(el){
 }
 
 /* ================= shell ================= */
+function allowed(n){return !n.roles||!user||n.roles.includes(user.role);}
+function allNavDefs(){return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);}
 function navItems(){
-  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]);
+  return [{id:'dashboard',label:'Overview',icon:'home'}].concat(C.nav,[{gap:1},{id:'sms',label:'Messages',icon:'msg'},{id:'settings',label:'Settings',icon:'gear'}]).filter(n=>!(window.NTC&&NTC.on()&&n.id==='sms')).filter(allowed);
 }
 function titleOf(id){const n=navItems().find(x=>x.id===id);return n?n.label:'';}
 function chromeSide(){
@@ -727,16 +732,18 @@ function chromeSide(){
   s.innerHTML='<div class="brand"><div class="mono">'+esc(initials(S.settings.org))+'</div><div><b>'+esc(S.settings.org)+'</b><small>'+esc(C.product)+'</small><span class="nt-by"><svg class="nt-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="#D9A833" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"><path d="M32 32C32 21 24 15 18 20C12 25 15 34 24 34C29 34 32 31 32 32C32 40 40 47 46 43"/><path d="M32 32C32 21 40 15 46 20C52 25 49 34 40 34C36.4 34 33.6 32.6 32.4 30.8M30.2 33.6C27 39 20 45 18 43"/></g></svg><span>by <b>NYANSATEK</b></span></span></div></div><nav class="nav" aria-label="Main">'+
    navItems().map(n=>n.gap?'<div class="gap"></div>':'<button type="button" data-nav="'+n.id+'" class="'+(n.id===cur?'on':'')+'">'+K.icon(n.icon)+'<span>'+esc(n.label)+'</span></button>').join('')+'</nav>'+
    '<div class="foot"><div><b>'+esc(user?user.name:'')+'</b><span>'+esc(user?user.role:'')+'</span></div><button type="button" data-act="logout">Sign out</button></div>';
-  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
+  s.onclick=e=>{const b=e.target.closest('[data-nav]');if(b){go(b.dataset.nav);return;}if(e.target.closest('[data-act="logout"]')){if(window.NTC&&NTC.on()){NTC.signOut();return;}sessionStorage.removeItem(KEY()+'_u');user=null;showLogin();}};
 }
 function chromeTop(){
   const t=document.getElementById('top');if(!t)return;
   const q=K.T('sms').filter(m=>m.status==='queued').length;
   t.innerHTML='<h1>'+esc(titleOf(cur))+'</h1><div class="r"><button type="button" class="net'+(S.online?' on':'')+'" data-act="net" title="Demo switch \u2014 simulates the internet connection"><span class="dot"></span>'+(S.online?'Online \u2014 sending SMS':'Working offline')+'</button><span class="chip">SMS credits <b>'+S.sms.balance+'</b>'+(q?'<i>'+q+' waiting</i>':'')+'</span></div>';
   t.onclick=e=>{if(e.target.closest('[data-act="net"]'))setOnline(!S.online);};
+  if(window.NTC&&NTC.on())NTC.top(t);
 }
 function chromeAll(){chromeSide();chromeTop();}
 function go(id){
+  const nd=allNavDefs().find(n=>n.id===id);if(nd&&!allowed(nd))id='dashboard';
   cur=id;chromeAll();
   const el=document.getElementById('view');
   el.onclick=el.onchange=el.oninput=null;
@@ -764,6 +771,7 @@ K.start=cfg=>{
   r.setProperty('--accent-soft',hex2rgba(C.accent,.18));r.setProperty('--ink-soft',hex2rgba(C.ink,.1));
   document.title=C.name+' \u2014 '+C.product;
   const st=document.createElement('style');st.textContent=RCPT_CSS;document.head.appendChild(st);
+  if(window.NTC&&NTC.boot({C,K,getS:()=>S,setS:v=>{S=v;},setUser:u=>{user=u;},enter,go,cur:()=>cur,chromeAll,navDefs:allNavDefs}))return;
   load();
   let u=null;try{u=JSON.parse(sessionStorage.getItem(KEY()+'_u'));}catch(e){}
   if(u){user=u;enter();}else showLogin();
@@ -774,19 +782,21 @@ K.start=cfg=>{
 <script>
 const {esc,money,T,add,upd,get,today,addDays,diffDays,fmtDate,badge,sum,pad,nowTime}=K;
 const planOf=id=>get('plans',id)||{name:'\u2014',days:0,price:0};
-const mname=id=>{const m=get('members',id);return m?m.name:'Walk-in';};
+const mname=(id,c)=>{const m=get('members',id);return m?m.name:((c&&c.visitor)||'Walk-in');};
 const left=m=>diffDays(m.expiry,today());
 const mState=m=>{const n=left(m);return n<0?{t:'Expired',tone:'bad'}:n<=7?{t:n===0?'Expires today':'Expires in '+n+' day'+(n===1?'':'s'),tone:'warn'}:{t:'Active until '+fmtDate(m.expiry),tone:'ok'};};
 const pOpts=()=>T('plans').map(p=>({v:p.id,l:p.name+' \u2014 '+money(p.price)}));
-const receipt=p=>{const m=get('members',p.memberId);return{title:'Membership receipt',meta:[['Receipt',p.ref],['Date',fmtDate(p.date)],['Member',m?m.name:'Walk-in'],['Plan',planOf(p.planId).name],['Method',p.method]].concat(m?[['Valid until',fmtDate(m.expiry)]]:[]),totals:[['Amount paid',money(p.amount),1]],foot:'Train hard. See you soon!'};};
+const receipt=p=>{const m=get('members',p.memberId);return{title:'Membership receipt',meta:[['Receipt',p.ref],['Date',fmtDate(p.date)],['Member',m?m.name:(p.visitor||'Walk-in')],['Plan',planOf(p.planId).name],['Method',p.method]].concat(m?[['Valid until',fmtDate(m.expiry)]]:[]),totals:[['Amount paid',money(p.amount),1]],foot:'Train hard. See you soon!'};};
 let pendingMethod='Cash';
 
 const APP_CONFIG={
+ cloudSeed(K){return {plans:this.seed(K).plans};},
+ cloudTagline:'Member check-in, plans, renewals, walk-in day passes and payments. Saved online and on your device, so the front desk keeps working without internet.',
  id:'gym',version:1,name:'PowerHouse Fitness',product:'Gym Manager',sender:'POWERHOUSE',phone:'0244 000 777',
  ink:'#2d2a63',accent:'#ff5c7a',accentInk:'#ffffff',smsBalance:377,
  tagline:'Member check-in, renewals and expiry reminders \u2014 at the front desk, offline.',
  users:[{name:'Kojo Antwi',role:'Manager'},{name:'Esi Mensima',role:'Front desk'}],
- nav:[{id:'checkin',label:'Check-in',icon:'scan'},{id:'members',label:'Members',icon:'users'},{id:'plans',label:'Plans',icon:'ticket'},{id:'payments',label:'Payments',icon:'rcpt'}],
+ nav:[{id:'checkin',label:'Check-in',icon:'scan'},{id:'members',label:'Members',icon:'users'},{id:'plans',label:'Plans',icon:'ticket',roles:['Manager']},{id:'payments',label:'Payments',icon:'rcpt'}],
 
  seed(K){
   const r=K.rng(57),t=today();
@@ -797,10 +807,10 @@ const APP_CONFIG={
   const members=[],payments=[];let pn=1;
   N.forEach((nm,i)=>{
    const pl=plans[PL[i][0]],exp=addDays(t,PL[i][1]),start=addDays(exp,-pl.days);
-   const m={id:'m'+(i+1),code:'PHF-'+pad(i+1,4),name:nm,gender:i%2?'Female':'Male',phone:'024000'+(6001+i),planId:pl.id,start,expiry:exp,joined:addDays(start,-r()*200|0)};
-   members.push(m);payments.push({id:'y'+pn,memberId:m.id,planId:pl.id,amount:pl.price,method:i%3?'Mobile Money':'Cash',date:start>t?t:start,ref:'PH-'+pad(pn++,4)});
+   const m={id:'m'+(i+1),code:'M-'+pad(i+1,4),name:nm,gender:i%2?'Female':'Male',phone:'024000'+(6001+i),planId:pl.id,start,expiry:exp,joined:addDays(start,-r()*200|0)};
+   members.push(m);payments.push({id:'y'+pn,memberId:m.id,planId:pl.id,amount:pl.price,method:i%3?'Mobile Money':'Cash',date:start>t?t:start,ref:'R-'+pad(pn++,4)});
   });
-  for(let d=6;d>=0;d--)for(let k=0;k<1+Math.floor(r()*2);k++)payments.push({id:'y'+pn,memberId:'',planId:'pl1',amount:20,method:'Cash',date:addDays(t,-d),ref:'PH-'+pad(pn++,4)});
+  for(let d=6;d>=0;d--)for(let k=0;k<1+Math.floor(r()*2);k++)payments.push({id:'y'+pn,memberId:'',planId:'pl1',amount:20,method:'Cash',date:addDays(t,-d),ref:'R-'+pad(pn++,4)});
   const checkins=[];let c=1;
   for(let d=6;d>=0;d--){const cnt=d===0?6:9+Math.floor(r()*6);for(let k=0;k<cnt;k++){const m=members[Math.floor(r()*members.length)];checkins.push({id:'k'+(c++),memberId:m.id,date:addDays(t,-d),time:pad(5+Math.floor(r()*14))+':'+pad(Math.floor(r()*60)),status:'allowed'});}}
   return{plans,members,payments,checkins};
@@ -810,11 +820,11 @@ const APP_CONFIG={
   checkin(el){
    const drawList=()=>{
     const rows=T('checkins').filter(c=>c.date===today()).slice().reverse().slice(0,9);
-    el.querySelector('#klist').innerHTML=K.list(rows.map(c=>({t:mname(c.memberId),s:'Checked in at '+c.time,rHtml:badge(c.status==='allowed'?'In':'Refused',c.status==='allowed'?'ok':'bad')})),'Nobody has checked in yet today.');
+    el.querySelector('#klist').innerHTML=K.list(rows.map(c=>({t:mname(c.memberId,c),s:'Checked in at '+c.time,rHtml:badge(c.status==='allowed'?'In':'Refused',c.status==='allowed'?'ok':'bad')})),'Nobody has checked in yet today.');
    };
    el.innerHTML='<div class="scan"><div class="card scanbox"><div class="big">Member check-in</div><div class="muted small">Scan the membership card, or type the member number and press Enter.</div>'+
-    '<input class="code" id="kc" placeholder="PHF-0001" autocomplete="off"><div class="tryit"><span>Try it \u2014 tap a member to simulate a scan</span><div class="chips">'+
-    T('members').filter((m,i)=>[0,3,6,8,14,4].indexOf(i)>-1).map(m=>'<button type="button" data-act="try" data-id="'+m.code+'">'+esc(m.name.split(' ')[0])+'</button>').join('')+'</div></div></div><div class="card"><h3>Checked in today</h3><div id="klist"></div></div></div>';
+    '<input class="code" id="kc" placeholder="M-0001" autocomplete="off">'+(window.NTC&&NTC.on()?'':'<div class="tryit"><span>Try it \u2014 tap a member to simulate a scan</span><div class="chips">'+
+    T('members').filter((m,i)=>[0,3,6,8,14,4].indexOf(i)>-1).map(m=>'<button type="button" data-act="try" data-id="'+m.code+'">'+esc(m.name.split(' ')[0])+'</button>').join('')+'</div></div>')+'<div style="margin-top:16px"><button type="button" class="btn pri" data-act="daypass">Sell a day pass to a walk-in</button></div></div><div class="card"><h3>Checked in today</h3><div id="klist"></div></div></div>';
    const scan=code=>{
     const m=T('members').find(x=>x.code.toLowerCase()===String(code).trim().toLowerCase());
     if(!m){K.result({tone:'bad',title:'CARD NOT FOUND',name:String(code),sub:'Not a member of this gym',rows:[]});return;}
@@ -825,7 +835,11 @@ const APP_CONFIG={
      rows:[['Valid until',fmtDate(m.expiry)],[ok?'Days left':'Expired',ok?String(n):Math.abs(n)+' days ago']].concat(ok?[]:[['Next step','Renew at the front desk']])});
     drawList();const c=el.querySelector('#kc');c.value='';c.focus();
    };
-   K.bind(el,{try:id=>scan(id)});
+   K.bind(el,{try:id=>scan(id),daypass:()=>{const short=T('plans').filter(p=>p.days<=7).sort((a,b)=>a.days-b.days);
+     if(!short.length){K.toast('Add a Day pass plan under Plans first','bad');return;}
+     K.formModal({title:'Walk-in pass',saveLabel:'Take payment and check in',fields:[{k:'name',l:'Visitor name (optional)',w:'full'},{k:'planId',l:'Pass',t:'select',opts:short.map(p=>({v:p.id,l:p.name+' \u2014 '+money(p.price)})),blank:false},{k:'method',l:'Paid by',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],
+      onSave:v=>{const pl=planOf(v.planId);const p=add('payments',{memberId:'',visitor:v.name||'',planId:pl.id,amount:pl.price,method:v.method,date:today(),ref:K.code('R-','payments','ref')});
+       add('checkins',{memberId:'',visitor:v.name||'Walk-in',date:today(),time:nowTime(),status:'allowed'});K.log('Walk-in pass: '+(v.name||'visitor')+' \u2014 '+pl.name);drawList();K.showReceipt(receipt(p));}});}});
    el.querySelector('#kc').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim())scan(e.target.value);};
    drawList();el.querySelector('#kc').focus();
   },
@@ -836,12 +850,12 @@ const APP_CONFIG={
     cols:[{l:'Member',f:m=>'<b>'+esc(m.name)+'</b><span class="sub2">'+esc(m.code)+' \u00B7 '+esc(m.phone)+'</span>'},{l:'Plan',f:m=>esc(planOf(m.planId).name)},{l:'Status',f:m=>badge(mState(m).t,mState(m).tone)}],
     fields:row=>[{k:'name',l:'Full name',req:1,w:'full'},{k:'gender',l:'Gender',t:'select',opts:['Female','Male']},{k:'phone',l:'Phone',t:'tel',req:1},{k:'planId',l:'Plan',t:'select',opts:pOpts,req:1},{k:'start',l:'Start date',t:'date',req:1}].concat(row?[]:[{k:'method',l:'Paid by',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}]),
     defaults:()=>({start:today(),method:'Cash'}),
-    before:(v,row)=>{if(!row){v.code=K.code('PHF-','members');v.expiry=addDays(v.start,planOf(v.planId).days);v.joined=v.start;pendingMethod=v.method||'Cash';delete v.method;}return v;},
-    after:(m,isNew)=>{if(isNew){const p=add('payments',{memberId:m.id,planId:m.planId,amount:planOf(m.planId).price,method:pendingMethod,date:today(),ref:K.code('PH-','payments','ref')});K.showReceipt(receipt(p));}},
+    before:(v,row)=>{if(!row){v.code=K.code('M-','members');v.expiry=addDays(v.start,planOf(v.planId).days);v.joined=v.start;pendingMethod=v.method||'Cash';delete v.method;}return v;},
+    after:(m,isNew)=>{if(isNew){const p=add('payments',{memberId:m.id,planId:m.planId,amount:planOf(m.planId).price,method:pendingMethod,date:today(),ref:K.code('R-','payments','ref')});K.showReceipt(receipt(p));}},
     actions:[{a:'renew',l:'Renew',cls:'',fn:(m,paint)=>K.formModal({title:'Renew \u2014 '+m.name,saveLabel:'Renew and show receipt',fields:[{k:'planId',l:'Plan',t:'select',opts:pOpts,blank:false,req:1},{k:'method',l:'Paid by',t:'select',opts:['Cash','Mobile Money','Card'],blank:false}],values:{planId:m.planId,method:'Cash'},
       foot:'<p class="small muted" style="margin-top:12px">Currently: '+esc(mState(m).t)+'. Renewal extends from '+(left(m)>=0?'the current expiry date':'today')+'.</p>',
       onSave:v=>{const pl=planOf(v.planId);const base=left(m)>=0?m.expiry:today();m.planId=v.planId;m.expiry=addDays(base,pl.days);if(left(m)<0||m.start>today())m.start=today();K.save();
-       const p=add('payments',{memberId:m.id,planId:pl.id,amount:pl.price,method:v.method,date:today(),ref:K.code('PH-','payments','ref')});
+       const p=add('payments',{memberId:m.id,planId:pl.id,amount:pl.price,method:v.method,date:today(),ref:K.code('R-','payments','ref')});
        K.sms(m.phone,K.S.settings.org+': Thank you '+K.firstName(m.name)+'. Your '+pl.name+' membership is valid until '+fmtDate(m.expiry)+'.','Renewal',m.name);
        K.log('Renewed '+m.name+' \u2014 '+pl.name);paint();K.showReceipt(receipt(p));}})}]});
   },
