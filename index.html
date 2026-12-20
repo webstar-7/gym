@@ -793,6 +793,27 @@ const pOpts=()=>T('plans').map(p=>({v:p.id,l:p.name+' \u2014 '+money(p.price)}))
 const receipt=p=>{const m=get('members',p.memberId);return{title:'Membership receipt',meta:[['Receipt',p.ref],['Date',fmtDate(p.date)],['Member',m?m.name:(p.visitor||'Walk-in')],['Plan',planOf(p.planId).name],['Method',p.method]].concat(m?[['Valid until',fmtDate(m.expiry)]]:[]),totals:[['Amount paid',money(p.amount),1]],foot:'Train hard. See you soon!'};};
 let pendingMethod='Cash';
 
+
+// How to use: the narrated video for the signed-in person's role, the other roles' videos, and the written steps
+const NT_GUIDE_ROLES={"Front desk": "gym-frontdesk"},NT_GUIDE_DEFAULT='gym-manager';
+function ntHowto(el){
+  const e=K.esc;
+  el.innerHTML=K.empty('Loading the guides\u2026');
+  fetch('assets/guides/guides.json').then(r=>r.json()).then(G=>{
+   const u=K.user()||{};const mine=(u.isOwner?null:NT_GUIDE_ROLES[u.role])||NT_GUIDE_DEFAULT;
+   let cur=mine;
+   const draw=()=>{
+    const g=G.find(x=>x.id===cur)||G[0];
+    el.innerHTML='<div class="card" style="padding:14px"><video controls playsinline preload="none" poster="assets/guides/'+g.id+'.jpg" style="width:100%;border-radius:10px;background:#000;aspect-ratio:16/9;display:block" aria-label="Video guide: '+e(g.app)+' for '+e(g.user)+'"><source src="assets/guides/'+g.id+'.mp4" type="video/mp4"></video>'+
+     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><div><b>'+e(g.app)+' \u2014 for '+e(g.user)+'</b><div class="small muted">'+e(g.helpLine||'')+'</div></div>'+
+     (G.length>1?'<div class="chips">'+G.map(x=>'<button type="button" class="'+(x.id===cur?'on':'')+'" data-g="'+x.id+'">'+e(x.user)+'</button>').join('')+'</div>':'')+'</div></div>'+
+     '<div class="grid2" style="margin-top:14px">'+g.sections.map(s=>'<div class="card"><h3>'+e(s.title)+'</h3><ol style="margin:6px 0 0 18px;line-height:1.6">'+s.steps.map(st=>'<li>'+e(st.label)+'</li>').join('')+'</ol>'+(s.tip?'<p class="small muted" style="margin-top:8px">'+e(s.tip.label)+'</p>':'')+'</div>').join('')+'</div>';
+    el.querySelectorAll('[data-g]').forEach(b=>{b.onclick=()=>{cur=b.dataset.g;draw();window.scrollTo(0,0);};});
+   };
+   draw();
+  }).catch(()=>{el.innerHTML=K.empty('The guides need the internet the first time','Connect and open How to use again.');});
+}
+
 const APP_CONFIG={
  cloudSeed(K){return {plans:this.seed(K).plans};},
  cloudTagline:'Member check-in, plans, renewals, walk-in day passes and payments. Saved online and on your device, so the front desk keeps working without internet.',
@@ -800,7 +821,7 @@ const APP_CONFIG={
  ink:'#2d2a63',accent:'#ff5c7a',accentInk:'#ffffff',smsBalance:377,
  tagline:'Member check-in, renewals and expiry reminders \u2014 at the front desk, offline.',
  users:[{name:'Kojo Antwi',role:'Manager'},{name:'Esi Mensima',role:'Front desk'}],
- nav:[{id:'checkin',label:'Check-in',icon:'scan'},{id:'members',label:'Members',icon:'users'},{id:'plans',label:'Plans',icon:'ticket',roles:['Manager']},{id:'payments',label:'Payments',icon:'rcpt'}],
+ nav:[{id:'checkin',label:'Check-in',icon:'scan'},{id:'members',label:'Members',icon:'users'},{id:'plans',label:'Plans',icon:'ticket',roles:['Manager']},{id:'payments',label:'Payments',icon:'rcpt'},{id:'howto',label:'How to use',icon:'book'}],
 
  seed(K){
   const r=K.rng(57),t=today();
@@ -821,6 +842,7 @@ const APP_CONFIG={
  },
 
  views:{
+  howto(el){ntHowto(el);},
   checkin(el){
    const drawList=()=>{
     const rows=T('checkins').filter(c=>c.date===today()).slice().reverse().slice(0,9);
