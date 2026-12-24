@@ -1,7 +1,7 @@
 # NYANSATEK Gym
 
 Member check-in, membership plans, renewals, walk-in day passes and payments.
-Served at https://webstar-7.github.io/gym/ and sold through https://nyansatek.systems/product-gym.html (GH₵200/month, GH₵2,000/year).
+Served at https://gym.nyansatek.systems/ and sold through https://nyansatek.systems/product-gym.html (GH₵200/month, GH₵2,000/year).
 
 - **Live edition** (default): owners sign in with their email, staff with a username the owner creates in Settings › Users.
   Roles: Manager (plans and prices) and Front desk.
