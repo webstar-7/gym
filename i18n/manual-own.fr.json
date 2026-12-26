@@ -1,0 +1,42 @@
+{
+"setup": {"t": "Configurer votre salle (dans cet ordre)", "jump": "Mise en route", "body": [["ol", [
+ "Vérifiez le nom, le téléphone et l’adresse de votre salle, et ajoutez votre logo, dans Réglages. Ils s’impriment sur chaque carte de membre. {go:settings|Ouvrir les Réglages}",
+ "Ouvrez <b>Formules</b> et fixez vos formules et prix (pass journée, semaine, mois, trimestre, année). {go:plans}",
+ "Créez un identifiant pour chaque personne de l’accueil. {go:settings|Ouvrir les Réglages}",
+ "Inscrivez vos membres actuels, avec une photo pour chacun. {go:members}",
+ "Imprimez leurs cartes : Membres → <b>Imprimer les cartes</b>. {go:members}",
+ "À l’accueil, branchez un lecteur de codes-barres, ou utilisez la caméra de l’appareil."]]]},
+"screens": {"t": "Ce que fait chaque écran", "jump": "Écrans", "body": [["screens", [
+ ["dashboard", "Vue d’ensemble", "Entrées du jour, membres actifs, abonnements qui expirent et sommes encaissées."],
+ ["checkin", "Entrée", "Scannez la carte (ou tapez le numéro) : vert bienvenue ou rouge expiré. Vendez des pass journée."],
+ ["members", "Membres", "Inscriptions, photos, cartes de membre, renouvellements."],
+ ["plans", "Formules", "Vos formules et vos prix."],
+ ["payments", "Paiements", "Chaque reçu et la recette du jour."],
+ ["sms", "Messages", "Rappels d’expiration et messages aux membres."],
+ ["settings", "Réglages", "Informations, logo, identifiants du personnel, SMS et nom d’expéditeur, votre formule."]]]]},
+"register": {"t": "Inscrire un membre", "jump": "Inscrire un membre", "body": [["ol", [
+ "Ouvrez <b>Membres</b> → <b>Ajouter un membre</b> : nom, téléphone, formule, date de début et mode de paiement. {go:members}",
+ "Enregistrez. Le reçu s’affiche ; imprimez-le ou fermez-le.",
+ "Vient ensuite la photo : touchez <b>Utiliser la caméra</b> puis <b>Prendre la photo</b>, ou <b>Ajouter une photo</b> (sur téléphone, cela ouvre la caméra).",
+ "Touchez <b>Enregistrer et imprimer la carte</b> pour imprimer sa carte tout de suite, ou <b>Enregistrer la photo</b> pour l’imprimer plus tard avec d’autres.",
+ "Chaque membre reçoit un numéro (M-0001, M-0002…). Il figure sur sa carte sous forme de QR code."]],
+ ["tip", "Ajoutez ou changez une photo à tout moment avec le bouton <b>Photo</b> à côté du membre."]]},
+"cards": {"t": "Cartes de membre", "jump": "Cartes de membre", "body": [["ol", [
+ "Un membre : touchez <b>Carte</b> à côté de son nom. {go:members}",
+ "Plusieurs à la fois : <b>Membres</b> → <b>Imprimer les cartes</b>, puis choisissez les membres dont la carte n’est pas imprimée, tous les membres actifs ou tout le monde.",
+ "Dix cartes s’impriment par page A4. Imprimez sur papier épais ou carton, découpez-les et plastifiez-les pour qu’elles durent.",
+ "La carte porte votre logo, la photo du membre, son nom, son numéro et son QR code."]],
+ ["tip", "Une carte n’a jamais besoin d’être réimprimée au renouvellement : la date d’expiration est vérifiée au scan. Réimprimez seulement en cas de perte."]]},
+"checkin": {"t": "Enregistrer les entrées", "jump": "Enregistrer les entrées", "body": [["ol", [
+ "Ouvrez <b>Entrée</b>. {go:checkin}",
+ "<b>Avec un lecteur de codes-barres</b> (USB ou Bluetooth) : scannez la carte. Le numéro s’inscrit dans la case et est vérifié aussitôt.",
+ "<b>Avec la caméra</b> (téléphone, tablette ou ordinateur portable) : touchez <b>Scanner avec la caméra</b> et présentez le QR code de chaque carte dans le cadre. Les membres peuvent être scannés à la suite ; touchez Terminé à la fin.",
+ "Pas de carte ? Tapez son numéro (ex. M-0012) et appuyez sur Entrée.",
+ "<b>Vert, BIENVENUE</b> : il peut entrer. Sa photo s’affiche : vérifiez que c’est bien lui. <b>Orange, À RENOUVELER BIENTÔT</b> : il entre, mais rappelez-le-lui. <b>Rouge, ABONNEMENT EXPIRÉ</b> : il renouvelle d’abord à l’accueil.",
+ "Visiteur sans abonnement ? <b>Vendre un pass journée à un visiteur</b> : encaissez et il est enregistré."]]]},
+"renew": {"t": "Renouvellements et rappels", "jump": "Renouvellements et rappels", "body": [["ol", [
+ "Ouvrez <b>Membres</b>, trouvez le membre et touchez <b>Renouveler</b>. Choisissez la formule et le mode de paiement. {go:members}",
+ "Payer en avance ajoute la nouvelle période à sa date d’expiration actuelle : il ne perd aucun jour.",
+ "Au Ghana, il reçoit un SMS confirmant sa nouvelle date d’expiration (si les confirmations sont activées).",
+ "Chaque semaine, ouvrez <b>Messages</b> → <b>Membres qui expirent dans les 7 jours</b> → message <b>Rappel d’expiration</b> → envoyez. {go:sms|Ouvrir Messages}"]]]}
+}
